@@ -1,0 +1,36 @@
+# Compatibility shim for Cheerio's older selector dependencies.
+# domutils 4 contains the security fixes we need, but removed deprecated
+# domhandler type-guard re-exports. cheerio-select 2 and css-select 5 still call
+# these exports, causing TypeError: adapter.isTag is not a function.
+# Restore the six re-exports in both runtime JavaScript and TypeScript
+# declarations while retaining domutils 4's security fixes.
+#
+# pnpm-workspace.yaml pins domutils to 4.1.2 and registers this file under
+# patchedDependencies. pnpm install applies it to the installed package, and
+# pnpm-lock.yaml records its hash so installations reproduce the same patch.
+# Commit this file together with the workspace configuration and lockfile.
+# Review or remove this shim when upgrading domutils or Cheerio; it is no
+# longer needed once the selector dependencies stop using the removed exports.
+
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index c55fb099d336a6ce734af89296e6e9538ceafb7b..c2134c074789db146ba535e6adf7a95e4674a231 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -5,4 +5,6 @@ export * from "./manipulation.js";
+ export * from "./querying.js";
+ export * from "./stringify.js";
+ export * from "./traversal.js";
++/** @deprecated Use these methods from `domhandler` directly. */
++export { isTag, isCDATA, isText, isComment, isDocument, hasChildren } from "domhandler";
+ //# sourceMappingURL=index.d.ts.map
+diff --git a/dist/index.js b/dist/index.js
+index 6ad123e0a01223041414bdc70c94fc6e0815e1c2..a80b7b38fb2cfd730d0a4169c9907774538d941f 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -5,4 +5,6 @@ export * from "./manipulation.js";
+ export * from "./querying.js";
+ export * from "./stringify.js";
+ export * from "./traversal.js";
++/** @deprecated Use these methods from `domhandler` directly. */
++export { isTag, isCDATA, isText, isComment, isDocument, hasChildren } from "domhandler";
+ //# sourceMappingURL=index.js.map

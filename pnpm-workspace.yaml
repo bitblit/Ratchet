@@ -22,3 +22,19 @@ overrides:
   "nomnom>underscore@<1.13.8": ^1.13.8
   # npm-dts pins tmp 0.2.3, affected by GHSA-52f5-9888-hmc6 and GHSA-ph9p-34f9-6g65.
   "npm-dts>tmp@<0.2.6": ^0.2.7
+  # Security fixes for transitive dependencies reported by Dependabot.
+  "parse5@>=7.0.0 <8.1.1": ^8.1.1
+  "source-map-js@<1.2.2": ^1.2.2
+  "zod@<4.6.6": ^4.6.6
+  # Pin to the patched version that retains Cheerio's required type-guard exports.
+  "domutils@<4.1.0": 4.1.2
+  "markdown-it@<14.3.3": ^14.3.3
+  "minimatch@>=7.0.0 <11.0.8": ^11.0.21
+  # glob 11 is incompatible with minimatch 11 and is affected by GHSA-3g3m-2fjr-6pw4.
+  "glob@>=9.0.0 <13.0.7": ^14.0.9
+  "css-what@<8.1.0": ^8.1.0
+  "serialize-javascript@<7.1.3": ^7.1.3
+
+patchedDependencies:
+  # Cheerio's selector dependencies still use the domhandler exports removed in domutils 4.
+  domutils@4.1.2: patches/domutils@4.1.2.patch
