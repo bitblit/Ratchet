@@ -202,10 +202,10 @@ export class QueryBuilder {
   }
 
   private runQueryChecks(): void {
-    const quotedNamedParams = [...(this.query?.matchAll(/['"]:[A-z-]*['"]/gm) ?? [])];
+    const quotedNamedParams = Array.from(this.query?.matchAll(/(['"]):[A-Za-z0-9_-]+\1/g) ?? [], ([match]) => match);
     if (quotedNamedParams.length > 0) {
       Logger.warn(
-        'The resulting query contains quoted named params check this this is intended. Instances found: %s',
+        'The resulting query contains quoted named params check that this is intended. Instances found: %s',
         quotedNamedParams.join(', '),
       );
     }
