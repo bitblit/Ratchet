@@ -39,7 +39,7 @@ overrides:
   glob@10.x: ^10.5.0
   glob@11.x: ^11.1.0
   ip-address: ^10.2.2
-  linkify-it: ^5.0.2
+  linkify-it@<5.0.2: ^5.0.2
   lodash: ^4.17.23
   nanoid: ^3.3.8
   nth-check: ^2.0.1

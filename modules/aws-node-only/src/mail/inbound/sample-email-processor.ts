@@ -7,6 +7,6 @@ export class SampleEmailProcessor implements ParsedEmailProcessor<string> {
   }
 
   public async processEmail(msg: ParsedMail): Promise<string> {
-    return msg.body;
+    return msg.text;
   }
 }

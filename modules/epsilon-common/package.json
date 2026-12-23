@@ -42,12 +42,15 @@
   },
   "config": {},
   "scripts": {
-    "run-local-container-server": "pnpm mod:build && node bin/cli.js run-local-container-server",
-    "run-build-sample-server": "pnpm mod:build && node bin/cli.js run-sample-local-server",
-    "run-sample-server": "node bin/cli.js run-sample-local-server",
-    "run-test-error-server": "pnpm mod:build && node bin/cli.js run-test-error-server",
-    "run-batch-sample-server": "pnpm mod:build && node bin/cli.js run-sample-local-batch-server",
-    "run-background-process-from-command-line-dry-run": "pnpm mod:build && node bin/cli.js run-background-process"
+    "build": "tsc",
+    "test": "vitest run --config ../../vitest.config.mts",
+    "test-coverage": "vitest run --config ../../vitest.config.mts --coverage",
+    "custom-publish": "pnpm publish --access public --provenance --tag $GITHUB_REF_NAME --no-git-checks",
+    "clean": "shx rm -Rf lib",
+    "pretty": "prettier src --write",
+    "lint": "eslint -c ../../eslint.config.mjs src/**/*.ts",
+    "lint-fix": "pnpm pretty && eslint --fix -c ../../eslint.config.mjs src/**/*.ts",
+    "generate-docs": "typedoc"
   },
   "keywords": [
     "epsilon",
@@ -62,35 +65,24 @@
     "node": ">=14.18"
   },
   "license": "Apache-2.0",
-  "scripts": {
-    "build": "tsc",
-    "test": "vitest run --config ../../vitest.config.mts",
-    "test-coverage": "vitest run --config ../../vitest.config.mts --coverage",
-    "custom-publish": "pnpm publish --access public --provenance --tag $GITHUB_REF_NAME --no-git-checks",
-    "clean": "shx rm -Rf lib",
-    "pretty": "prettier src --write",
-    "lint": "eslint -c ../../eslint.config.mjs src/**/*.ts",
-    "lint-fix": "pnpm pretty && eslint --fix -c ../../eslint.config.mjs src/**/*.ts",
-    "generate-docs": "typedoc"
-  },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1147.0",
-    "@aws-sdk/client-sns": "3.1147.0",
-    "@aws-sdk/client-sqs": "3.1147.0",
-    "@aws-sdk/client-batch": "3.1147.0",
-    "@aws-sdk/types": "3.974.6",
+    "@aws-sdk/client-batch": "3.1195.0",
+    "@aws-sdk/client-s3": "3.1195.0",
+    "@aws-sdk/client-sns": "3.1195.0",
+    "@aws-sdk/client-sqs": "3.1195.0",
+    "@aws-sdk/types": "3.975.2",
     "@bitblit/ratchet-aws": "workspace:0.0.0-snapshot",
+    "@bitblit/ratchet-aws-node-only": "workspace:0.0.0-snapshot",
     "@bitblit/ratchet-common": "workspace:0.0.0-snapshot",
     "@bitblit/ratchet-misc": "workspace:0.0.0-snapshot",
     "@bitblit/ratchet-node-only": "workspace:0.0.0-snapshot",
-    "@bitblit/ratchet-aws-node-only": "workspace:0.0.0-snapshot",
     "@smithy/abort-controller": "4.4.2",
     "@smithy/smithy-client": "4.15.2",
     "@smithy/util-waiter": "4.6.2",
     "clear": "0.1.0",
-    "commander": "15.0.0",
+    "commander": "15.1.0",
     "cross-fetch": "4.1.0",
-    "js-yaml": "5.4.3",
+    "js-yaml": "5.6.1",
     "jsonwebtoken": "9.0.3",
     "jwks-rsa": "4.1.0",
     "luxon": "3.7.2",
@@ -99,15 +91,15 @@
     "swagger-model-validator": "3.0.21"
   },
   "peerDependencies": {
-    "@apollo/server": "^5.5.1",
+    "@apollo/server": "^6.0.1",
     "@bitblit/ratchet-aws": "workspace:0.0.0-snapshot",
+    "@bitblit/ratchet-aws-node-only": "workspace:0.0.0-snapshot",
     "@bitblit/ratchet-common": "workspace:0.0.0-snapshot",
     "@bitblit/ratchet-misc": "workspace:0.0.0-snapshot",
     "@bitblit/ratchet-node-only": "workspace:0.0.0-snapshot",
-    "@bitblit/ratchet-aws-node-only": "workspace:0.0.0-snapshot",
-    "@graphql-tools/schema": "^10.1.3",
-    "@graphql-tools/utils": "^12.0.3",
-    "graphql": "^17.0.2"
+    "@graphql-tools/schema": "^11.0.11",
+    "@graphql-tools/utils": "^13.2.4",
+    "graphql": "^17.1.0"
   },
   "peerDependenciesMeta": {
     "@apollo/server": {
@@ -124,12 +116,12 @@
     }
   },
   "devDependencies": {
-    "@apollo/server": "5.5.1",
-    "@graphql-tools/schema": "10.1.3",
-    "@graphql-tools/utils": "12.0.3",
-    "@types/aws-lambda": "8.10.164",
+    "@apollo/server": "6.0.1",
+    "@graphql-tools/schema": "11.0.11",
+    "@graphql-tools/utils": "13.2.4",
+    "@types/aws-lambda": "8.10.166",
     "aws-sdk-client-mock": "4.1.0",
-    "graphql": "17.0.2",
-    "graphql-tag": "2.12.7"
+    "graphql": "17.1.0",
+    "graphql-tag": "2.13.0"
   }
 }

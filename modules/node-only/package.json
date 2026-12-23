@@ -85,7 +85,7 @@
     "csv-parse": "^7.0.3",
     "csv-stringify": "^6.9.0",
     "jsonwebtoken": "^9.0.3",
-    "mime-types": "3.0.2",
+    "mime-types": "^3.0.2",
     "rxjs": "^7.8.2",
     "warc": "^1.0.1"
   },
