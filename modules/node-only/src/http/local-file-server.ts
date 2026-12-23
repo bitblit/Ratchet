@@ -68,43 +68,40 @@ export class LocalFileServer {
     });
   }
 
-  async requestHandler(request: IncomingMessage, response: ServerResponse): Promise<any> {
-    const reqPath: string = request.url.includes('?') ? request.url.substring(0, request.url.indexOf('?')) : request.url;
-    //const filePath: string = path.join(this.fileRoot, reqPath);
-
-    const rootReal = fs.realpathSync(this.fileRoot);
-
-    const pathname = new URL(request.url ?? '/', this.urlRoot).pathname;
-    const decoded = decodeURIComponent(pathname);
-
-    if (decoded.includes('\0')) {
+  async requestHandler(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    let pathname: string;
+    let decoded: string;
+    try {
+      pathname = new URL(request.url ?? '/', this.urlRoot ?? 'http://localhost').pathname;
+      decoded = decodeURIComponent(pathname);
+      if (decoded.includes('\0')) {
+        throw new Error('Null byte in path');
+      }
+    } catch {
       response.statusCode = 400;
       response.end('Bad path');
       return;
     }
 
-    const relative = decoded.replace(/^\/+/, '');
-    const candidate = path.resolve(rootReal, relative);
-    let targetReal;
     try {
-      targetReal = fs.realpathSync(candidate);
-    } catch (err) {
-      Logger.warn('Failed to find path %s', candidate, err);
-      response.statusCode = 403;
-      response.end('Forbidden');
-      return;
-    }
+      const rootReal: string = fs.realpathSync(this.fileRoot);
+      const candidate: string = path.resolve(rootReal, decoded.replace(/^\/+/, ''));
+      if (LocalFileServer.isOutsideRoot(rootReal, candidate)) {
+        response.statusCode = 403;
+        response.end('Forbidden');
+        return;
+      }
 
-    if (targetReal !== rootReal && !targetReal.startsWith(rootReal + path.sep)) {
-      response.statusCode = 403;
-      response.end('Forbidden');
-      return;
-    }
+      const targetReal: string = fs.realpathSync(candidate);
+      if (LocalFileServer.isOutsideRoot(rootReal, targetReal)) {
+        response.statusCode = 403;
+        response.end('Forbidden');
+        return;
+      }
 
-    if (fs.existsSync(targetReal)) {
       const stats: fs.Stats = fs.statSync(targetReal);
       if (stats.isFile()) {
-        let mimetype: string = mime.contentType(targetReal);
+        let mimetype: string = mime.contentType(mime.lookup(targetReal) || 'application/octet-stream') || 'application/octet-stream';
         if (mimetype === 'video/mp2t') {
           // Not very likely for me!
           mimetype = 'text/x-typescript';
@@ -114,36 +111,63 @@ export class LocalFileServer {
         response.statusCode = 200;
         response.end(buf);
       } else if (stats.isDirectory()) {
-        this.writeFolderListToResponse(reqPath, targetReal, response);
+        this.writeFolderListToResponse(pathname, targetReal, response);
+      } else {
+        response.statusCode = 404;
+        response.end('Not found');
       }
-    } else {
-      response.statusCode = 404;
-      response.setHeader('Content-Type', 'text/html');
-      response.end(`<html><body>No such file: ${reqPath}</body></html>`);
+    } catch (err) {
+      if (err.code === 'ENOENT' || err.code === 'ENOTDIR') {
+        response.statusCode = 404;
+        response.setHeader('Content-Type', 'text/html; charset=utf-8');
+        response.end(`<html><body>No such file: ${LocalFileServer.escapeHtml(decoded)}</body></html>`);
+      } else if (err.code === 'EACCES' || err.code === 'EPERM') {
+        response.statusCode = 403;
+        response.end('Forbidden');
+      } else {
+        Logger.error('Failed to serve local file: %s', err, err);
+        response.statusCode = 500;
+        response.end('Internal server error');
+      }
     }
   }
 
   public writeFolderListToResponse(rootpth: string, pth: string, response: ServerResponse): void {
+    const decoded: string = decodeURIComponent(rootpth);
+    const urlPath: string = process.platform === 'win32' ? decoded.replace(/\\/g, '/') : decoded;
+    const segments: string[] = path.posix
+      .normalize(urlPath)
+      .split('/')
+      .filter((segment) => segment.length > 0)
+      .map((segment) => encodeURIComponent(segment));
+
     response.statusCode = 200;
-    response.setHeader('Content-Type', 'text/html');
+    response.setHeader('Content-Type', 'text/html; charset=utf-8');
 
-    let body: string = '<html><body><h1>Files in ' + pth + '</h1><ul>';
+    let body: string = '<html><body><h1>Files in ' + LocalFileServer.escapeHtml(pth) + '</h1><ul>';
 
-    if (rootpth !== '/') {
-      let sub: string = rootpth.substring(0, rootpth.lastIndexOf('/'));
-      sub = sub.length === 0 ? '/' : sub;
-      body += '<li><a href="' + sub + '">..</a></li>';
+    if (segments.length > 0) {
+      const parentUrl: string = '/' + segments.slice(0, -1).join('/');
+      body += '<li><a href="' + LocalFileServer.escapeHtml(parentUrl) + '">..</a></li>';
     }
 
     fs.readdirSync(pth).forEach((file) => {
-      let fullUrl: string = this.urlRoot + rootpth;
-      fullUrl += fullUrl.endsWith('/') ? file : '/' + file;
-      body += `<li><a href="${fullUrl}">${file}</a></li>`;
+      const fileUrl: string = '/' + [...segments, encodeURIComponent(file)].join('/');
+      body += `<li><a href="${LocalFileServer.escapeHtml(fileUrl)}">${LocalFileServer.escapeHtml(file)}</a></li>`;
     });
 
     body += '</ul></body></html>';
 
     response.end(body);
+  }
+
+  private static isOutsideRoot(root: string, target: string): boolean {
+    const relative: string = path.relative(root, target);
+    return relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative);
+  }
+
+  private static escapeHtml(value: string): string {
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   public static async runLocalFileServerFromCliArgs(args: string[]): Promise<void> {
